@@ -82,7 +82,7 @@ class _ReviewCenterPageState extends State<ReviewCenterPage> {
   void _recordDecision(ReviewCandidate candidate, String decision) {
     setState(() => _decisions[candidate.id] = decision);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${candidate.id} 已标记为$decision（M1 演示，不执行回写）')),
+      SnackBar(content: Text('${candidate.id} 已标记为$decision（演示流程，不执行回写）')),
     );
   }
 }

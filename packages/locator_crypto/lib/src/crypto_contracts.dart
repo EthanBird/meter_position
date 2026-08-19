@@ -73,12 +73,22 @@ final class DigestValue {
 
 final class RecipientKey {
   RecipientKey({
-    required this.keyId,
-    required this.suiteId,
+    required String keyId,
+    required String suiteId,
     required Uint8List encodedPublicKey,
-  }) : encodedPublicKey = Uint8List.fromList(
+  }) : keyId = _validatedToken(keyId, 'keyId'),
+       suiteId = _validatedToken(suiteId, 'suiteId', maxLength: 64),
+       encodedPublicKey = Uint8List.fromList(
          encodedPublicKey,
-       ).asUnmodifiableView();
+       ).asUnmodifiableView() {
+    if (this.encodedPublicKey.isEmpty) {
+      throw ArgumentError.value(
+        encodedPublicKey,
+        'encodedPublicKey',
+        'Public key encoding must not be empty.',
+      );
+    }
+  }
 
   final String keyId;
   final String suiteId;
@@ -87,17 +97,41 @@ final class RecipientKey {
 
 final class EncryptedPayload {
   EncryptedPayload({
-    required this.suiteId,
-    required this.recipientKeyId,
+    required String suiteId,
+    required String recipientKeyId,
     required Uint8List nonce,
     required Uint8List wrappedContentKey,
     required Uint8List ciphertext,
     required this.ciphertextDigest,
-  }) : nonce = Uint8List.fromList(nonce).asUnmodifiableView(),
+  }) : suiteId = _validatedToken(suiteId, 'suiteId', maxLength: 64),
+       recipientKeyId = _validatedToken(recipientKeyId, 'recipientKeyId'),
+       nonce = Uint8List.fromList(nonce).asUnmodifiableView(),
        wrappedContentKey = Uint8List.fromList(
          wrappedContentKey,
        ).asUnmodifiableView(),
-       ciphertext = Uint8List.fromList(ciphertext).asUnmodifiableView();
+       ciphertext = Uint8List.fromList(ciphertext).asUnmodifiableView() {
+    if (this.nonce.length < 12 || this.nonce.length > 64) {
+      throw ArgumentError.value(
+        nonce.length,
+        'nonce',
+        'Nonce must contain between 12 and 64 bytes; providers may be stricter.',
+      );
+    }
+    if (this.wrappedContentKey.isEmpty) {
+      throw ArgumentError.value(
+        wrappedContentKey,
+        'wrappedContentKey',
+        'Wrapped content key must not be empty.',
+      );
+    }
+    if (this.ciphertext.isEmpty) {
+      throw ArgumentError.value(
+        ciphertext,
+        'ciphertext',
+        'Ciphertext must not be empty.',
+      );
+    }
+  }
 
   final String suiteId;
   final String recipientKeyId;
@@ -109,10 +143,20 @@ final class EncryptedPayload {
 
 final class SignatureValue {
   SignatureValue({
-    required this.suiteId,
-    required this.keyId,
+    required String suiteId,
+    required String keyId,
     required Uint8List bytes,
-  }) : bytes = Uint8List.fromList(bytes).asUnmodifiableView();
+  }) : suiteId = _validatedToken(suiteId, 'suiteId', maxLength: 64),
+       keyId = _validatedToken(keyId, 'keyId'),
+       bytes = Uint8List.fromList(bytes).asUnmodifiableView() {
+    if (this.bytes.isEmpty) {
+      throw ArgumentError.value(
+        bytes,
+        'bytes',
+        'Signature bytes must not be empty.',
+      );
+    }
+  }
 
   final String suiteId;
   final String keyId;
@@ -144,4 +188,15 @@ abstract interface class CryptoProvider {
     Stream<List<int>> input,
     DigestAlgorithm algorithm,
   );
+}
+
+String _validatedToken(String value, String name, {int maxLength = 128}) {
+  if (value.isEmpty || value.trim() != value || value.length > maxLength) {
+    throw ArgumentError.value(
+      value,
+      name,
+      'Must be non-blank, trimmed, and at most $maxLength characters.',
+    );
+  }
+  return value;
 }

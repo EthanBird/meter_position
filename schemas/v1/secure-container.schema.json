@@ -66,6 +66,5 @@
       "$ref": "common.schema.json#/$defs/identifier"
     }
   },
-  "additionalProperties": true
+  "additionalProperties": false
 }
-

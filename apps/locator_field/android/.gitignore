@@ -1,0 +1,8 @@
+/.gradle/
+/.cxx/
+/captures/
+/local.properties
+**/GeneratedPluginRegistrant.java
+
+# The Gradle wrapper scripts and JAR are intentionally versioned so CI and
+# managed offline build hosts execute the reviewed wrapper version.

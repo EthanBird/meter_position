@@ -2,7 +2,7 @@ import 'package:locator_taskpack/locator_taskpack.dart';
 import 'package:test/test.dart';
 
 void main() {
-  const limits = PackageSafetyLimits(
+  final limits = PackageSafetyLimits(
     maxFileCount: 2,
     maxTotalUncompressedBytes: 1000,
     maxSingleFileBytes: 800,
@@ -13,7 +13,7 @@ void main() {
       'image/jpeg',
     },
   );
-  const inspector = PackageSafetyInspector(limits);
+  final inspector = PackageSafetyInspector(limits);
 
   test('accepts bounded, normalized entries', () {
     final result = inspector.inspect(const <ArchiveEntryMetadata>[
@@ -68,6 +68,102 @@ void main() {
         PackageViolationCode.tooManyFiles,
         PackageViolationCode.totalSizeExceeded,
       ]),
+    );
+  });
+
+  test('rejects Windows aliases, ADS, trailing dots, and Unicode paths', () {
+    final result = inspector.inspect(const <ArchiveEntryMetadata>[
+      ArchiveEntryMetadata(
+        path: 'records/file.json:secret',
+        mediaType: 'application/json',
+        uncompressedBytes: 1,
+        compressedBytes: 1,
+      ),
+      ArchiveEntryMetadata(
+        path: 'records/CON.txt',
+        mediaType: 'application/json',
+        uncompressedBytes: 1,
+        compressedBytes: 1,
+      ),
+      ArchiveEntryMetadata(
+        path: 'records/name.',
+        mediaType: 'application/json',
+        uncompressedBytes: 1,
+        compressedBytes: 1,
+      ),
+      ArchiveEntryMetadata(
+        path: 'records/电表.json',
+        mediaType: 'application/json',
+        uncompressedBytes: 1,
+        compressedBytes: 1,
+      ),
+    ]);
+
+    expect(
+      result.where(
+        (PackageViolation violation) =>
+            violation.code == PackageViolationCode.unsafePath,
+      ),
+      hasLength(4),
+    );
+  });
+
+  test('validates limits at runtime and defensively copies media types', () {
+    final Set<String> mediaTypes = <String>{'application/json'};
+    final PackageSafetyLimits copied = PackageSafetyLimits(
+      maxFileCount: 1,
+      maxTotalUncompressedBytes: 10,
+      maxSingleFileBytes: 10,
+      maxCompressionRatio: 2,
+      allowedMediaTypes: mediaTypes,
+    );
+
+    mediaTypes.add('image/jpeg');
+
+    expect(copied.allowedMediaTypes, <String>{'application/json'});
+    expect(
+      () => copied.allowedMediaTypes.add('image/jpeg'),
+      throwsUnsupportedError,
+    );
+    expect(
+      () => PackageSafetyLimits(
+        maxFileCount: 1,
+        maxTotalUncompressedBytes: 10,
+        maxSingleFileBytes: 10,
+        maxCompressionRatio: double.infinity,
+        allowedMediaTypes: const <String>{'application/json'},
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => PackageSafetyLimits(
+        maxFileCount: 1,
+        maxTotalUncompressedBytes: 10,
+        maxSingleFileBytes: 10,
+        maxCompressionRatio: double.nan,
+        allowedMediaTypes: const <String>{'application/json'},
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => PackageSafetyLimits(
+        maxFileCount: 1,
+        maxTotalUncompressedBytes: 10,
+        maxSingleFileBytes: 10,
+        maxCompressionRatio: 2,
+        allowedMediaTypes: const <String>{''},
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => PackageSafetyLimits(
+        maxFileCount: 1,
+        maxTotalUncompressedBytes: 10,
+        maxSingleFileBytes: 10,
+        maxCompressionRatio: 2,
+        allowedMediaTypes: const <String>{'Application/JSON'},
+      ),
+      throwsArgumentError,
     );
   });
 }

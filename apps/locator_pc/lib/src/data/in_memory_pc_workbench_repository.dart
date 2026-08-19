@@ -1,7 +1,7 @@
 import '../domain/repositories/pc_workbench_repository.dart';
 import '../domain/workbench_models.dart';
 
-/// M1 的只读演示数据源。
+/// PC 工作台的只读演示数据源。
 ///
 /// 后续由 SQLite 投影仓库替换。Presentation 与 application 层只依赖
 /// [PcWorkbenchRepository]，因此替换时无需改动页面。

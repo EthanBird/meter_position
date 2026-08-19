@@ -67,7 +67,7 @@ class DataImportPage extends StatelessWidget {
                 steps: <Step>[
                   Step(
                     title: const Text('选择数据源'),
-                    subtitle: const Text('M1 使用示例 CSV，文件选择器将在 M2 接入'),
+                    subtitle: const Text('当前使用示例 CSV，后续接入系统文件选择器'),
                     isActive: wizard.step.index >= 0,
                     state: _stepState(wizard.step, 0),
                     content: _SourceStep(wizard: wizard),

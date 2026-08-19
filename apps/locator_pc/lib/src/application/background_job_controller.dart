@@ -6,7 +6,7 @@ import '../domain/background_job.dart';
 
 typedef Clock = DateTime Function();
 
-/// PC 端后台作业的 M1 调度器。
+/// PC 端后台作业的本地调度器。
 ///
 /// 真正的导入、规则重算与包处理将在 isolate/原生 worker 中运行；该控制器
 /// 已先固化可观察的作业生命周期，页面不会直接持有 Future 或进度变量。

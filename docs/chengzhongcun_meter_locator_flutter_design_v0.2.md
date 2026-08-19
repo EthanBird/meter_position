@@ -273,7 +273,7 @@ meter-locator/
 | 状态管理与依赖注入 | Riverpod/Notifier 或等价可测试方案 | Provider 不跨应用共享 |
 | 路由 | `go_router` 或等价声明式路由 | PC 与 App 使用不同路由表 |
 | 不可变模型 | `freezed` + `json_serializable` | 签名内容使用自定义规范化编码器 |
-| 本地关系库 | Drift + SQLite | 两端独立 Schema；必须支持迁移和事务 |
+| 本地关系库 | PC：`sqlite3` + SQLite；App：Drift + SQLite | 两端独立 Schema；必须支持迁移和事务；见 ADR-0003 |
 | 文件选择 | Flutter 官方 `file_selector` 或平台封装 | Android 使用 SAF；PC 需要拖放和目录选择 |
 | 平台桥接 | Pigeon 优先，必要时 FFI | 接口必须可在测试中替换 |
 | 密钥存储 | Android Keystore、Windows DPAPI/证书库等 | Dart 层不得持久化明文私钥 |
@@ -1368,7 +1368,8 @@ CPU 密集任务放 Isolate；本地 I/O 采用流式处理；不得在 UI Isola
 
 ### 15.16 PC 本地数据与索引
 
-严格单机试点可使用 Drift + SQLite：
+严格单机试点使用 `sqlite3` 直连 SQLite；首期以显式 SQL 审计少量核心表的
+`staging → active` 事务顺序，表和查询规模增长后再单独评估 Drift：
 
 - WAL 模式与明确事务边界；
 - 来源表、领域事实表、Claim/Review 表、读模型投影分层；
@@ -2177,7 +2178,7 @@ PC、App 和中心服务分别运行同一组 fixtures；任何一方升级都�
 - ID/值对象、时态安装、位置、Claim、任务状态机；
 - Task/Return/ACK Schema V1 与 golden fixtures；
 - `CryptoProvider`、`SyncTransport`、平台能力接口；
-- Drift migration 基线和测试数据工厂；
+- 两端独立 SQLite migration 基线和测试数据工厂；
 - 版本兼容与解析安全测试。
 
 退出条件：PC 和 App 分别能读取同一最小任务 fixture、App 生成回传、PC 幂等导入并生成 ACK。

@@ -52,4 +52,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('审核中心'), findsOneWidget);
   });
+
+  testWidgets('卸载应用时释放持久仓储 owner', (WidgetTester tester) async {
+    var closeCount = 0;
+    await tester.pumpWidget(LocatorPcApp(onDispose: () => closeCount += 1));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    expect(closeCount, 1);
+  });
 }

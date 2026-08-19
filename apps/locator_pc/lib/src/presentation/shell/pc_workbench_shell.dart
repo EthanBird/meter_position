@@ -422,7 +422,7 @@ class _WorkspaceStatusBar extends StatelessWidget {
               style: Theme.of(context).textTheme.labelSmall,
             ),
             const SizedBox(width: 16),
-            Text('M1 · 演示数据', style: Theme.of(context).textTheme.labelSmall),
+            Text('试点 · 演示数据', style: Theme.of(context).textTheme.labelSmall),
           ],
         ),
       ),

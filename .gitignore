@@ -6,6 +6,9 @@
 .flutter-plugins-dependencies
 build/
 coverage/
+.gradle/
+.cxx/
+local.properties
 
 # IDE
 .idea/
@@ -35,4 +38,3 @@ diagnostics/
 # OS
 .DS_Store
 Thumbs.db
-

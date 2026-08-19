@@ -9,6 +9,7 @@ environment:
   flutter: '>=3.44.0'
 
 dependencies:
+  crypto: ^3.0.7
   flutter:
     sdk: flutter
   locator_contracts:
@@ -17,6 +18,9 @@ dependencies:
     path: ../../packages/locator_domain
   locator_ids:
     path: ../../packages/locator_ids
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  sqlite3: ^3.5.1
 
 dev_dependencies:
   flutter_test:

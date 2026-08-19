@@ -43,7 +43,7 @@ class ReturnImportPage extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text('M1 通过演示按钮模拟文件选择；M2 将使用系统文件选择器和流式校验。'),
+                const Text('当前通过演示按钮模拟文件选择；后续将接入系统文件选择器和流式校验。'),
                 const SizedBox(height: 16),
                 Wrap(
                   spacing: 8,

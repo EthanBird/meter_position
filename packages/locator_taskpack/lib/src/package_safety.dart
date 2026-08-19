@@ -7,6 +7,8 @@ enum PackageViolationCode {
   compressedSizeInvalid,
   compressionRatioExceeded,
   unsafePath,
+  pathLengthExceeded,
+  directoryDepthExceeded,
   duplicatePath,
   symbolicLinkForbidden,
   mediaTypeForbidden,
@@ -25,22 +27,49 @@ final class PackageViolation {
 }
 
 final class PackageSafetyLimits {
-  const PackageSafetyLimits({
+  PackageSafetyLimits({
     required this.maxFileCount,
     required this.maxTotalUncompressedBytes,
     required this.maxSingleFileBytes,
     required this.maxCompressionRatio,
-    required this.allowedMediaTypes,
-  }) : assert(maxFileCount > 0),
-       assert(maxTotalUncompressedBytes > 0),
-       assert(maxSingleFileBytes > 0),
-       assert(maxCompressionRatio >= 1);
+    required Iterable<String> allowedMediaTypes,
+    this.maxPathLength = 512,
+    this.maxDirectoryDepth = 8,
+  }) : allowedMediaTypes = Set<String>.unmodifiable(allowedMediaTypes) {
+    if (maxFileCount < 1 ||
+        maxTotalUncompressedBytes < 1 ||
+        maxSingleFileBytes < 1 ||
+        maxSingleFileBytes > maxTotalUncompressedBytes ||
+        !maxCompressionRatio.isFinite ||
+        maxCompressionRatio < 1 ||
+        maxPathLength < 1 ||
+        maxDirectoryDepth < 0) {
+      throw ArgumentError('Package safety limits are invalid.');
+    }
+    if (this.allowedMediaTypes.isEmpty ||
+        this.allowedMediaTypes.any(
+          (String mediaType) =>
+              mediaType.isEmpty ||
+              mediaType.trim() != mediaType ||
+              mediaType != mediaType.toLowerCase() ||
+              mediaType.length > 128 ||
+              !_mediaTypePattern.hasMatch(mediaType),
+        )) {
+      throw ArgumentError.value(
+        allowedMediaTypes,
+        'allowedMediaTypes',
+        'Must contain canonical, non-empty media types.',
+      );
+    }
+  }
 
   final int maxFileCount;
   final int maxTotalUncompressedBytes;
   final int maxSingleFileBytes;
   final double maxCompressionRatio;
   final Set<String> allowedMediaTypes;
+  final int maxPathLength;
+  final int maxDirectoryDepth;
 }
 
 final class ArchiveEntryMetadata {
@@ -69,10 +98,10 @@ final class PackageSafetyInspector {
     final normalizedPaths = HashSet<String>();
     var fileCount = 0;
     var totalUncompressedBytes = 0;
+    var totalCompressedBytes = 0;
 
     for (final entry in entries) {
       fileCount += 1;
-      totalUncompressedBytes += entry.uncompressedBytes;
 
       if (!_isSafeRelativePath(entry.path)) {
         violations.add(
@@ -82,12 +111,32 @@ final class PackageSafetyInspector {
             message: 'Entry path must be a normalized relative path.',
           ),
         );
-      } else if (!normalizedPaths.add(entry.path)) {
+      } else if (!normalizedPaths.add(entry.path.toLowerCase())) {
         violations.add(
           PackageViolation(
             code: PackageViolationCode.duplicatePath,
             path: entry.path,
             message: 'Duplicate entry path.',
+          ),
+        );
+      }
+
+      if (entry.path.length > limits.maxPathLength) {
+        violations.add(
+          PackageViolation(
+            code: PackageViolationCode.pathLengthExceeded,
+            path: entry.path,
+            message: 'Entry path exceeds the local character limit.',
+          ),
+        );
+      }
+      final int directoryDepth = entry.path.split('/').length - 1;
+      if (directoryDepth > limits.maxDirectoryDepth) {
+        violations.add(
+          PackageViolation(
+            code: PackageViolationCode.directoryDepthExceeded,
+            path: entry.path,
+            message: 'Entry path exceeds the local directory-depth limit.',
           ),
         );
       }
@@ -122,6 +171,9 @@ final class PackageSafetyInspector {
         );
         continue;
       }
+
+      totalUncompressedBytes += entry.uncompressedBytes;
+      totalCompressedBytes += entry.compressedBytes;
 
       if (entry.uncompressedBytes > limits.maxSingleFileBytes) {
         violations.add(
@@ -165,6 +217,18 @@ final class PackageSafetyInspector {
         ),
       );
     }
+    final double aggregateRatio = totalCompressedBytes == 0
+        ? (totalUncompressedBytes == 0 ? 1 : double.infinity)
+        : totalUncompressedBytes / totalCompressedBytes;
+    if (aggregateRatio > limits.maxCompressionRatio) {
+      violations.add(
+        const PackageViolation(
+          code: PackageViolationCode.compressionRatioExceeded,
+          path: null,
+          message: 'Package exceeds the aggregate compression ratio limit.',
+        ),
+      );
+    }
 
     return List<PackageViolation>.unmodifiable(violations);
   }
@@ -174,12 +238,55 @@ final class PackageSafetyInspector {
         path.contains('\u0000') ||
         path.contains(r'\') ||
         path.startsWith('/') ||
-        RegExp(r'^[A-Za-z]:').hasMatch(path)) {
+        path.contains(':') ||
+        !_safeAsciiPathPattern.hasMatch(path)) {
       return false;
     }
     final segments = path.split('/');
     return segments.every(
-      (segment) => segment.isNotEmpty && segment != '.' && segment != '..',
+      (String segment) =>
+          segment.isNotEmpty &&
+          segment != '.' &&
+          segment != '..' &&
+          !segment.endsWith('.') &&
+          !segment.endsWith(' ') &&
+          !_windowsReservedNames.contains(
+            segment.split('.').first.toUpperCase(),
+          ),
     );
   }
 }
+
+final RegExp _mediaTypePattern = RegExp(
+  r'^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$',
+);
+
+/// V1 paths intentionally use an ASCII subset. This avoids Unicode NFC/NFD and
+/// case-folding aliases across Windows, Android and Linux staging adapters.
+final RegExp _safeAsciiPathPattern = RegExp(r'^[A-Za-z0-9_@./-]+$');
+
+const Set<String> _windowsReservedNames = <String>{
+  'CON',
+  'PRN',
+  'AUX',
+  'NUL',
+  'CLOCK\$',
+  'COM1',
+  'COM2',
+  'COM3',
+  'COM4',
+  'COM5',
+  'COM6',
+  'COM7',
+  'COM8',
+  'COM9',
+  'LPT1',
+  'LPT2',
+  'LPT3',
+  'LPT4',
+  'LPT5',
+  'LPT6',
+  'LPT7',
+  'LPT8',
+  'LPT9',
+};

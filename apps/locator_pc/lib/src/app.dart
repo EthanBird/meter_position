@@ -1,3 +1,5 @@
+import 'dart:ui' show AppExitResponse;
+
 import 'package:flutter/material.dart';
 
 import 'application/background_job_controller.dart';
@@ -13,11 +15,13 @@ class LocatorPcApp extends StatefulWidget {
     this.workbenchController,
     this.backgroundJobController,
     this.importWizardController,
+    this.onDispose,
   });
 
   final PcWorkbenchController? workbenchController;
   final BackgroundJobController? backgroundJobController;
   final ImportWizardController? importWizardController;
+  final VoidCallback? onDispose;
 
   @override
   State<LocatorPcApp> createState() => _LocatorPcAppState();
@@ -31,6 +35,8 @@ class _LocatorPcAppState extends State<LocatorPcApp> {
   late final bool _ownsWorkbenchController;
   late final bool _ownsBackgroundJobController;
   late final bool _ownsImportWizardController;
+  AppLifecycleListener? _lifecycleListener;
+  bool _ownerDisposed = false;
 
   @override
   void initState() {
@@ -47,10 +53,16 @@ class _LocatorPcAppState extends State<LocatorPcApp> {
         widget.backgroundJobController ?? BackgroundJobController();
     _importWizardController =
         widget.importWizardController ?? ImportWizardController();
+    if (widget.onDispose != null) {
+      _lifecycleListener = AppLifecycleListener(
+        onExitRequested: _handleExitRequested,
+      );
+    }
   }
 
   @override
   void dispose() {
+    _lifecycleListener?.dispose();
     if (_ownsWorkbenchController) {
       _workbenchController.dispose();
     }
@@ -60,7 +72,21 @@ class _LocatorPcAppState extends State<LocatorPcApp> {
     if (_ownsImportWizardController) {
       _importWizardController.dispose();
     }
+    _disposeOwner();
     super.dispose();
+  }
+
+  Future<AppExitResponse> _handleExitRequested() async {
+    _disposeOwner();
+    return AppExitResponse.exit;
+  }
+
+  void _disposeOwner() {
+    if (_ownerDisposed) {
+      return;
+    }
+    _ownerDisposed = true;
+    widget.onDispose?.call();
   }
 
   @override

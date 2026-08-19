@@ -108,31 +108,47 @@ final class FieldWorkflowController extends ChangeNotifier {
     _machine = FieldWorkflowMachine.start(task);
     _selectedTask = _machine!.state.task;
     _screen = FieldScreen.execution;
-    await _persistAndNotify();
+    await _persistAndNotify(
+      rollbackScreen: FieldScreen.preparation,
+      clearMachineOnFailure: true,
+      rollbackTask: task,
+    );
   }
 
   Future<void> completeCurrentStage(String evidenceSummary) async {
     final FieldWorkflowMachine machine = _requireMachine();
+    final FieldWorkflowState rollbackState = machine.state;
     machine.completeCurrentStage(evidenceSummary: evidenceSummary);
     _selectedTask = machine.state.task;
     if (machine.state.isFinished) {
       _screen = FieldScreen.completion;
     }
-    await _persistAndNotify();
+    await _persistAndNotify(
+      rollbackState: rollbackState,
+      rollbackScreen: FieldScreen.execution,
+    );
   }
 
   Future<void> pause(String reason) async {
     final FieldWorkflowMachine machine = _requireMachine();
+    final FieldWorkflowState rollbackState = machine.state;
     machine.pause(reason);
     _selectedTask = machine.state.task;
-    await _persistAndNotify();
+    await _persistAndNotify(
+      rollbackState: rollbackState,
+      rollbackScreen: FieldScreen.execution,
+    );
   }
 
   Future<void> resume() async {
     final FieldWorkflowMachine machine = _requireMachine();
+    final FieldWorkflowState rollbackState = machine.state;
     machine.resume();
     _selectedTask = machine.state.task;
-    await _persistAndNotify();
+    await _persistAndNotify(
+      rollbackState: rollbackState,
+      rollbackScreen: FieldScreen.execution,
+    );
   }
 
   Future<void> reportException({
@@ -140,9 +156,13 @@ final class FieldWorkflowController extends ChangeNotifier {
     required String detail,
   }) async {
     final FieldWorkflowMachine machine = _requireMachine();
+    final FieldWorkflowState rollbackState = machine.state;
     machine.reportException(type: type, detail: detail);
     _selectedTask = machine.state.task;
-    await _persistAndNotify();
+    await _persistAndNotify(
+      rollbackState: rollbackState,
+      rollbackScreen: FieldScreen.execution,
+    );
   }
 
   Future<void> reportConflict({
@@ -150,16 +170,24 @@ final class FieldWorkflowController extends ChangeNotifier {
     required String detail,
   }) async {
     final FieldWorkflowMachine machine = _requireMachine();
+    final FieldWorkflowState rollbackState = machine.state;
     machine.reportConflict(title: title, detail: detail);
     _selectedTask = machine.state.task;
-    await _persistAndNotify();
+    await _persistAndNotify(
+      rollbackState: rollbackState,
+      rollbackScreen: FieldScreen.execution,
+    );
   }
 
   Future<void> resolveBlocker(String resolution) async {
     final FieldWorkflowMachine machine = _requireMachine();
+    final FieldWorkflowState rollbackState = machine.state;
     machine.resolveBlocker(resolution: resolution);
     _selectedTask = machine.state.task;
-    await _persistAndNotify();
+    await _persistAndNotify(
+      rollbackState: rollbackState,
+      rollbackScreen: FieldScreen.execution,
+    );
   }
 
   Future<void> returnToTaskList() async {
@@ -185,13 +213,26 @@ final class FieldWorkflowController extends ChangeNotifier {
     return machine;
   }
 
-  Future<void> _persistAndNotify() async {
+  Future<void> _persistAndNotify({
+    FieldWorkflowState? rollbackState,
+    required FieldScreen rollbackScreen,
+    bool clearMachineOnFailure = false,
+    FieldTask? rollbackTask,
+  }) async {
     final FieldWorkflowState? state = _machine?.state;
     if (state != null) {
       try {
         await _repository.saveDraft(state);
+        _errorMessage = null;
       } on Object catch (error) {
         _errorMessage = '本地草稿保存失败：$error';
+        _screen = rollbackScreen;
+        if (clearMachineOnFailure) {
+          _machine = null;
+        } else if (rollbackState != null) {
+          _machine = FieldWorkflowMachine.restore(rollbackState);
+        }
+        _selectedTask = rollbackState?.task ?? rollbackTask ?? _selectedTask;
       }
     }
     notifyListeners();

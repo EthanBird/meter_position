@@ -8,9 +8,12 @@ environment:
   sdk: '>=3.12.0 <4.0.0'
 
 dependencies:
+  locator_contracts:
+    path: ../locator_contracts
   locator_crypto:
     path: ../locator_crypto
+  locator_validation:
+    path: ../locator_validation
 
 dev_dependencies:
   test: ^1.26.0
-

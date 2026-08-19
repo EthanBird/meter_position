@@ -12,7 +12,9 @@ for package_dir in \
   packages/locator_contracts \
   packages/locator_validation \
   packages/locator_crypto \
-  packages/locator_taskpack
+  packages/locator_taskpack \
+  packages/locator_platform_interfaces \
+  packages/locator_sync
 do
   (
     cd "$package_dir"
