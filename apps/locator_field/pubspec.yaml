@@ -1,0 +1,27 @@
+name: locator_field
+description: 城中村电能表定位外勤端（Android-first Flutter 应用）。
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+  flutter: '>=3.44.0'
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  locator_ids:
+    path: ../../packages/locator_ids
+  locator_domain:
+    path: ../../packages/locator_domain
+  locator_contracts:
+    path: ../../packages/locator_contracts
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,22 @@
+{
+  "event_id": "EVT-20260819-001",
+  "event_type": "METER_IDENTITY_OBSERVED",
+  "event_schema_version": "1.0",
+  "device_id": "DEVICE-003",
+  "device_seq": 1,
+  "actor_id": "EMP-0123",
+  "task_id": "TASK-001",
+  "task_revision": 1,
+  "assignment_epoch": 1,
+  "base_profile_revision": 0,
+  "captured_at_device": "2026-08-19T02:00:00Z",
+  "captured_monotonic_ms": 9912,
+  "received_at_app": "2026-08-19T02:00:01Z",
+  "payload": {
+    "scan_result": "MATCHED"
+  },
+  "attachment_digests": [],
+  "content_hash_algorithm": "SHA-256",
+  "previous_event_hash": null,
+  "content_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}

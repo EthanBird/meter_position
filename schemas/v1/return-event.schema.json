@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meter-position.local/schemas/v1/return-event.schema.json",
+  "title": "Field return event V1",
+  "type": "object",
+  "required": [
+    "event_id",
+    "event_type",
+    "event_schema_version",
+    "device_id",
+    "device_seq",
+    "actor_id",
+    "task_id",
+    "task_revision",
+    "assignment_epoch",
+    "base_profile_revision",
+    "captured_at_device",
+    "captured_monotonic_ms",
+    "received_at_app",
+    "payload",
+    "attachment_digests",
+    "content_hash_algorithm",
+    "content_hash"
+  ],
+  "properties": {
+    "event_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Z][A-Z0-9_]*$"
+    },
+    "event_schema_version": {
+      "$ref": "common.schema.json#/$defs/version"
+    },
+    "device_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "device_seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "actor_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "task_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "task_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "assignment_epoch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "base_profile_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "captured_at_device": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    },
+    "captured_monotonic_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "received_at_app": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "attachment_digests": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/digest"
+      }
+    },
+    "content_hash_algorithm": {
+      "type": "string",
+      "enum": ["SHA-256", "SM3"]
+    },
+    "previous_event_hash": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]+$"
+    },
+    "content_hash": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 128,
+      "pattern": "^[0-9a-f]+$"
+    }
+  },
+  "additionalProperties": true
+}

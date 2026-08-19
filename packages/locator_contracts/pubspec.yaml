@@ -1,0 +1,15 @@
+name: locator_contracts
+description: Explicit versioned JSON DTOs for task, return, and ACK packages.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+
+dependencies:
+  locator_ids: ^0.1.0
+
+dev_dependencies:
+  test: ^1.25.0
+

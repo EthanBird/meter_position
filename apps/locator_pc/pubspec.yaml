@@ -1,0 +1,26 @@
+name: locator_pc
+description: 城中村电能表定位辅助系统 PC Flutter Desktop 客户端。
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  locator_contracts:
+    path: ../../packages/locator_contracts
+  locator_domain:
+    path: ../../packages/locator_domain
+  locator_ids:
+    path: ../../packages/locator_ids
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
