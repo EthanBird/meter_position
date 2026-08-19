@@ -16,7 +16,8 @@ dependencies:
   drift_flutter: ^0.3.1
   flutter:
     sdk: flutter
-  flutter_secure_storage: ^11.0.0
+  # Flutter 3.44 / AGP 9 基线使用 compileSdk 36；11.x 要求 37。
+  flutter_secure_storage: 10.3.1
   geolocator: ^14.0.3
   locator_ids:
     path: ../../packages/locator_ids
