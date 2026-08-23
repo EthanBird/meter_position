@@ -2,14 +2,17 @@
 
 城中村电能表定位辅助与表位可信度治理系统。
 
-当前仓库已完成 **M1 共享骨架**，并进入 **PC M2 / 外勤 M3 基础实现**。
+当前仓库已完成 **M1 共享工程与协议骨架的主要部分**，并进入
+**PC M2 / 外勤 M3 基础实现**；由于跨端 fixture、RETURN 与 ACK 尚未形成
+运行闭环，正式 M1 退出条件仍未全部满足。
 PC 和外勤 App 均使用 Flutter，但拥有完全独立的应用层、业务状态机、数据库
 和页面；仓库只在纯 Dart package 中共享稳定标识、值对象、协议 DTO、校验器、
 平台能力端口与离线同步端口。
 
-详细设计见：
+核心文档：
 
 - [`docs/chengzhongcun_meter_locator_flutter_design_v0.2.md`](docs/chengzhongcun_meter_locator_flutter_design_v0.2.md)
+- [`docs/current_architecture_and_progress.md`](docs/current_architecture_and_progress.md)：当前模块、实际进度、风险与下一条纵向闭环
 
 ## 工程结构
 
