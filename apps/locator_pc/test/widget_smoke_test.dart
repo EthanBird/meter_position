@@ -5,6 +5,7 @@ import 'package:locator_pc/src/application/background_job_controller.dart';
 import 'package:locator_pc/src/application/import_wizard_controller.dart';
 import 'package:locator_pc/src/application/pc_workbench_controller.dart';
 import 'package:locator_pc/src/data/in_memory_pc_workbench_repository.dart';
+import 'package:locator_pc/src/data/sqlite/sqlite_pc_workbench_repository.dart';
 
 void main() {
   testWidgets('桌面工作台可在核心模块间导航', (WidgetTester tester) async {
@@ -38,7 +39,39 @@ void main() {
 
     await tester.tap(find.text('数据接入').first);
     await tester.pump();
-    expect(find.byKey(const Key('select-demo-snapshot')), findsOneWidget);
+    expect(find.byKey(const Key('select-snapshot-json')), findsOneWidget);
+  });
+
+  testWidgets('首次空库可启动并显示空审核状态', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final SqlitePcWorkbenchRepository repository =
+        SqlitePcWorkbenchRepository.openInMemory();
+    final PcWorkbenchController workbench = PcWorkbenchController(
+      repository: repository,
+    );
+    final BackgroundJobController jobs = BackgroundJobController(
+      autoTick: false,
+    );
+    final ImportWizardController wizard = ImportWizardController();
+    addTearDown(repository.close);
+    addTearDown(workbench.dispose);
+    addTearDown(jobs.dispose);
+    addTearDown(wizard.dispose);
+
+    await tester.pumpWidget(
+      LocatorPcApp(
+        workbenchController: workbench,
+        backgroundJobController: jobs,
+        importWizardController: wizard,
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('审核中心').first);
+    await tester.pump();
+    expect(find.text('暂无待审核命题'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('窄窗口切换为抽屉导航', (WidgetTester tester) async {

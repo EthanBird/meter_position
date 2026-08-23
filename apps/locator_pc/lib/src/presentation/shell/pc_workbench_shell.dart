@@ -87,7 +87,6 @@ class PcWorkbenchShell extends StatelessWidget {
                                         ),
                                         DataImportPage(
                                           wizard: importWizardController,
-                                          jobs: backgroundJobController,
                                         ),
                                         PositionProfilesPage(
                                           controller: workbenchController,

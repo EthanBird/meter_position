@@ -3,7 +3,7 @@
 > 文档性质：架构控制台 / 当前实现快照  
 > 适用对象：项目负责人、架构师、PC 端开发、外勤端开发、测试与试点负责人  
 > 更新日期：2026-08-24  
-> 代码基线：Draft PR #1，分支 `codex/m1-flutter-foundation`，提交 `d5ac498f65175e5410f732f40c82afd74d944445`  
+> 代码基线：Draft PR #1，分支 `codex/m1-flutter-foundation`  
 > 详细目标设计：[`chengzhongcun_meter_locator_flutter_design_v0.2.md`](chengzhongcun_meter_locator_flutter_design_v0.2.md)
 
 ---
@@ -20,7 +20,7 @@ TASK 签发 → App 导入 → 现场证据采集 → RETURN 回传
 因此，当前版本应定义为：
 
 - **M1 共享工程与协议骨架：基本完成，但正式退出条件未满足。**
-- **M2 PC 数据底座：部分完成。**
+- **M2 PC 数据底座：首条标准 JSON 快照入口已闭环，其余部分完成。**
 - **M3 外勤离线底座：部分完成。**
 - **M4 跨端闭环：协议核心已有，但运行时尚未接线。**
 - **M5 生产安全、试点和运维：尚未开始。**
@@ -241,12 +241,12 @@ PC 端负责：
 | 页面 | 当前状态 | 说明 |
 | --- | --- | --- |
 | 总览 | 部分实现 | 卡片和导航已完成，部分指标为演示内容 |
-| 数据接入 | 部分实现 | 四步向导存在，未接真实文件和正式解析服务 |
+| 数据接入 | 部分实现 | 标准 JSON V1 已完成真实文件选择、严格解析、预检、原子激活和投影刷新；上游 CSV/XLSX/API Adapter 与安全包仍未接入 |
 | 位置画像 | 部分实现 | 搜索、列表和详情骨架存在，缺地图、证据时间线和来源对照 |
 | 问题池 | 部分实现 | 筛选和详情存在，尚无正式规则引擎 |
 | 任务规划 | 部分实现 | 策略和对话框存在，任务不持久化，导包仍为模拟 |
 | 回传导入 | 部分实现 | 五阶段 UI 和后台作业模型存在，未导入真实包 |
-| 审核中心 | 部分实现 | 三方对照界面存在，决定仍是页面内状态 |
+| 审核中心 | 部分实现 | 三方对照和空库状态已完成，决定仍是页面内状态 |
 
 尚未建设的主要 PC 页面包括：地图工作台、表箱/槽位编辑器、包管理中心、纠偏回写中心、统计分析、角色/设备/证书/审计管理。
 
@@ -254,12 +254,26 @@ PC 端负责：
 
 当前主要对象：
 
-- `PcWorkbenchController`：导航、搜索、筛选、画像选择。
-- `ImportWizardController`：导入步骤控制，目前仍偏演示。
+- `PcWorkbenchController`：导航、搜索、筛选、画像选择及激活后的投影重载。
+- `ImportWizardController`：真实文件选择、解析状态、预检计数、导入结果与错误编排。
 - `BackgroundJobController`：任务状态模型，目前通过计时器模拟作业。
 - `SnapshotImportService`：快照校验、规范化语义摘要、幂等和原子激活。
 
-其中 `SnapshotImportService` 已经进入真实数据层；其余控制器仍需要与正式 Repository 和共享协议用例接线。
+标准快照入口已经形成以下真实调用链：
+
+```text
+file_selector
+→ SelectedSnapshotSource（防御性复制）
+→ SnapshotJsonDocumentParser（受限严格 JSON V1）
+→ SnapshotImportBatch
+→ SnapshotImportService
+→ SqlitePcWorkbenchRepository（staging → active）
+→ PcWorkbenchController.reloadSnapshot()
+→ 全部工作台页面读取新不可变投影
+```
+
+`BackgroundJobController` 及 TASK/RETURN/ACK 页面仍需要与正式 Repository、共享
+协议用例和可恢复后台执行机制接线。
 
 ### 5.4 PC SQLite
 
@@ -293,6 +307,7 @@ stateDiagram-v2
 - 同 ID 但内容不同会判定冲突。
 - 对记录数、JSON 字节、嵌套深度、键和值长度设置硬上限。
 - 任一步失败回滚，旧 active 快照继续可用。
+- 激活后从仓储重新读取完整投影，并按稳定服务点编号重新绑定或清除当前选中画像。
 
 尚缺数据库对象：
 
@@ -305,16 +320,22 @@ stateDiagram-v2
 
 当前 PC 数据库及 WAL/SHM 文件未启用生产级静态加密。
 
-### 5.5 PC 端当前风险
+### 5.5 PC 端已关闭的本轮 P0
+
+| 原风险 | 当前处理 |
+| --- | --- |
+| 空数据库审核页无条件取第一条候选 | 已增加显式空状态；真实空 SQLite Widget 测试覆盖全部页面构建 |
+| 导入向导未连接 `SnapshotImportService` | 已在 production composition root 注入真实 picker/parser/service/repository |
+| 导入成功后 UI 保留旧投影 | 已增加 `reloadSnapshot()`，并测试选中对象重绑定和删除后清除 |
+
+### 5.6 PC 端当前风险
 
 | 优先级 | 风险 | 架构影响 |
 | --- | --- | --- |
-| P0 | 空数据库时审核候选列表被无条件取第一项 | IndexedStack 会构建所有页面，生产入口首次空库会触发 `RangeError` |
-| P0 | 导入向导未连接 `SnapshotImportService` | 已完成的可靠数据库内核无法从 UI 使用 |
-| P0 | 导入成功后缺少快照重新加载机制 | UI 可能继续展示启动时旧投影 |
 | P0 | 没有真实 TASK/RETURN/ACK 运行链路 | 无法进行跨端验收 |
 | P1 | PC 源码尚未实际接入共享协议和安全包 package | 页面模型与正式协议可能继续分叉 |
-| P1 | 后台作业仍是 Timer 模拟，不是隔离执行 | 大文件处理会影响桌面交互和恢复能力 |
+| P1 | 标准 JSON 一次性读入内存，导入在 UI isolate 编排 | 虽有 32 MiB/50,000 条硬上限，大文件仍可能影响桌面交互且不可取消恢复 |
+| P1 | 上游 CSV/XLSX/API 标准化 Adapter 未实现 | 当前只接受内部 JSON V1，尚不能代表真实来源系统接入 |
 | P1 | 数据库缺少审核和包生命周期表 | 无法形成可追溯治理闭环 |
 
 ---
@@ -562,7 +583,7 @@ QUARANTINED / REJECTED
 | --- | --- | --- |
 | M0 | 业务口径、权威源、坐标系、安全和试点决策 | 文档存在，关键运营决策未关闭 |
 | M1 | 单仓、双 Flutter、共享包、协议、Schema、跨端 fixture 闭环 | 工程与协议骨架基本完成；正式退出条件未满足 |
-| M2 | PC 真实数据接入、快照、画像、问题池、任务规划 | SQLite 基础较强，业务流部分完成 |
+| M2 | PC 真实数据接入、快照、画像、问题池、任务规划 | 标准 JSON V1 到活动 SQLite 投影已闭环；真实上游 Adapter、任务和治理流仍为部分完成 |
 | M3 | App 离线任务、平台能力、证据、回传 | 状态机和本地事务已完成一部分，真实包和证据未接线 |
 | M4 | RETURN 检疫、审核、画像发布、ACK | 协议/UI 骨架存在，运行闭环未开始 |
 | M5 | 生产密码、静态加密、设备管理、部署运维 | 未开始 |
@@ -573,9 +594,10 @@ QUARANTINED / REJECTED
 - Dart/Flutter 格式和 fatal-infos 静态分析。
 - 八个纯 Dart package 测试。
 - PC 和 Field Flutter 测试。
-- 六份 JSON Schema 与四份协议样例解析。
+- 七份 JSON Schema 与五份样例文档解析。
 - Linux Desktop 和 Android debug 原生构建冒烟。
-- 当前记录共 144 项测试通过。
+- 本轮本地验证覆盖全仓静态分析，以及 PC 导入/空库/SQLite 和安全 JSON 相关测试；
+  全仓精确测试数与原生构建结果以 Draft PR CI 为准。
 
 ---
 
@@ -583,13 +605,21 @@ QUARANTINED / REJECTED
 
 下一阶段不应继续优先增加页面，而应选取 5～10 个脱敏任务，按以下顺序跑通真实链路。
 
-### 11.1 PC 真实快照入口
+### 11.1 已完成：PC 标准 JSON V1 快照入口
 
-1. 修复空数据库审核中心风险。
-2. 增加真实文件选择、隔离复制和魔数检查。
-3. 执行受限解析、字段映射和 Schema 校验。
-4. 调用 `SnapshotImportService` 原子激活。
-5. 导入完成后重新加载 PC 投影。
+本轮已形成首条可运行的 PC 纵向切片：
+
+1. 修复空数据库审核中心风险，并增加真实空库 Widget 回归。
+2. 通过桌面系统文件选择器读取 `.json`，在读取前后执行 32 MiB 大小约束。
+3. 在标准解码前拒绝非法 UTF-8、任意层重复键、超限字符串和超限嵌套；解码后
+   执行根对象及记录级字段白名单、标识、枚举、UTC、计数和数值约束。
+4. 发布 `pc-snapshot-import.schema.json` 和脱敏样例，源文件原始字节与规范语义
+   分别计算 SHA-256。
+5. 调用 `SnapshotImportService` 和 SQLite 单事务原子激活，失败保留旧快照。
+6. 导入完成后重新加载工作台投影，并安全重绑当前选中画像。
+
+该切片的边界是“受控内部标准 JSON”，尚未包含上游 CSV/XLSX/API 字段映射、
+隔离文件 staging、流式解析、正式签名/解密或安全包交换。
 
 ### 11.2 TASK 签发和 App 导入
 

@@ -6,9 +6,11 @@ import '../domain/workbench_models.dart';
 
 final class PcWorkbenchController extends ChangeNotifier {
   PcWorkbenchController({required PcWorkbenchRepository repository})
-    : _snapshot = repository.readSnapshot();
+    : _repository = repository,
+      _snapshot = repository.readSnapshot();
 
-  final PcWorkbenchSnapshot _snapshot;
+  final PcWorkbenchRepository _repository;
+  PcWorkbenchSnapshot _snapshot;
 
   PcModule _selectedModule = PcModule.dashboard;
   String _searchQuery = '';
@@ -77,5 +79,32 @@ final class PcWorkbenchController extends ChangeNotifier {
     }
     _selectedProfile = profile;
     notifyListeners();
+  }
+
+  /// Reloads the current projection after an atomic repository mutation.
+  ///
+  /// The selected profile is rebound to the new immutable projection by its
+  /// stable service-site code. A removed profile cannot leave a stale object
+  /// selected in the inspector.
+  void reloadSnapshot() {
+    final String? selectedSiteCode = _selectedProfile?.serviceSiteCode;
+    final PcWorkbenchSnapshot next = _repository.readSnapshot();
+    _snapshot = next;
+    _selectedProfile = selectedSiteCode == null
+        ? null
+        : _profileBySiteCode(next.profiles, selectedSiteCode);
+    notifyListeners();
+  }
+
+  PositionProfileSummary? _profileBySiteCode(
+    List<PositionProfileSummary> profiles,
+    String serviceSiteCode,
+  ) {
+    for (final PositionProfileSummary profile in profiles) {
+      if (profile.serviceSiteCode == serviceSiteCode) {
+        return profile;
+      }
+    }
+    return null;
   }
 }

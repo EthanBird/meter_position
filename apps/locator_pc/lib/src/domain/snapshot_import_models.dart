@@ -31,10 +31,12 @@ final class SnapshotSourceRecord {
 final class SnapshotImportLimits {
   const SnapshotImportLimits({
     this.maxRecords = 50000,
+    this.maxSourceBytes = 32 * 1024 * 1024,
     this.maxCanonicalJsonBytes = 32 * 1024 * 1024,
     this.maxJsonDepth = 32,
     this.maxStringLength = 256 * 1024,
   }) : assert(maxRecords > 0),
+       assert(maxSourceBytes > 0),
        assert(maxCanonicalJsonBytes > 0),
        assert(maxJsonDepth > 0),
        assert(maxStringLength > 0);
@@ -44,6 +46,9 @@ final class SnapshotImportLimits {
   /// Combined count of source records, profiles and issues.
   final int maxRecords;
 
+  /// Maximum number of bytes accepted from a selected source document.
+  final int maxSourceBytes;
+
   /// Exact UTF-8 size of the canonical semantic JSON document.
   final int maxCanonicalJsonBytes;
 
@@ -52,6 +57,14 @@ final class SnapshotImportLimits {
 
   /// Maximum UTF-16 code-unit length of every JSON key and string value.
   final int maxStringLength;
+}
+
+final class SelectedSnapshotSource {
+  SelectedSnapshotSource({required this.fileName, required List<int> bytes})
+    : bytes = List<int>.unmodifiable(bytes);
+
+  final String fileName;
+  final List<int> bytes;
 }
 
 final class SnapshotImportBatch {

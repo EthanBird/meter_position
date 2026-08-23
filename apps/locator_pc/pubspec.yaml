@@ -10,6 +10,7 @@ environment:
 
 dependencies:
   crypto: ^3.0.7
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   locator_contracts:
@@ -18,6 +19,8 @@ dependencies:
     path: ../../packages/locator_domain
   locator_ids:
     path: ../../packages/locator_ids
+  locator_taskpack:
+    path: ../../packages/locator_taskpack
   path: ^1.9.1
   path_provider: ^2.1.6
   sqlite3: ^3.5.1

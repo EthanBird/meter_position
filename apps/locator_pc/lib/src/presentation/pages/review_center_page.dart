@@ -22,30 +22,40 @@ class _ReviewCenterPageState extends State<ReviewCenterPage> {
   Widget build(BuildContext context) {
     final List<ReviewCandidate> candidates =
         widget.controller.snapshot.reviewCandidates;
-    final ReviewCandidate selected = candidates[_selectedIndex];
+    final Widget header = Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+      child: ModuleHeader(
+        title: '审核中心',
+        subtitle: '现场结果以命题进入审核；只有审核通过后，才由回写作业更新对应主数据投影。',
+        actions: <Widget>[
+          StatusBadge(
+            label: '${candidates.length} 条待审',
+            color: Theme.of(context).colorScheme.primary,
+            icon: Icons.pending_actions,
+          ),
+        ],
+      ),
+    );
+    if (candidates.isEmpty) {
+      return Column(
+        children: <Widget>[
+          header,
+          const Expanded(child: _EmptyReviewState()),
+        ],
+      );
+    }
+    final int selectedIndex = _selectedIndex.clamp(0, candidates.length - 1);
+    final ReviewCandidate selected = candidates[selectedIndex];
     return Column(
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          child: ModuleHeader(
-            title: '审核中心',
-            subtitle: '现场结果以命题进入审核；只有审核通过后，才由回写作业更新对应主数据投影。',
-            actions: <Widget>[
-              StatusBadge(
-                label: '${candidates.length} 条演示待审',
-                color: Theme.of(context).colorScheme.primary,
-                icon: Icons.pending_actions,
-              ),
-            ],
-          ),
-        ),
+        header,
         Expanded(
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
               final bool stacked = constraints.maxWidth < 900;
               final Widget queue = _ReviewQueue(
                 candidates: candidates,
-                selectedIndex: _selectedIndex,
+                selectedIndex: selectedIndex,
                 decisions: _decisions,
                 onSelected: (int index) =>
                     setState(() => _selectedIndex = index),
@@ -83,6 +93,48 @@ class _ReviewCenterPageState extends State<ReviewCenterPage> {
     setState(() => _decisions[candidate.id] = decision);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${candidate.id} 已标记为$decision（演示流程，不执行回写）')),
+    );
+  }
+}
+
+class _EmptyReviewState extends StatelessWidget {
+  const _EmptyReviewState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    Icons.fact_check_outlined,
+                    size: 48,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    '暂无待审核命题',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '完成回传包检疫并生成 Claim 后，审核任务会出现在这里。',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

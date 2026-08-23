@@ -64,9 +64,10 @@ cd apps/locator_field && flutter test
 
 PC 入口默认打开应用支持目录内的独立 SQLite 数据库，已实现快照
 `staging → active` 的单事务切换、幂等与冲突保护；Windows/Linux runner 已纳入
-源码。外勤入口使用独立 Drift/SQLite 工作区，业务动作在同一事务内写入草稿、
-追加事件和 outbox；Android runner、扫码、前台定位、应用内相机与安全存储适配器
-已纳入源码。
+源码。PC 数据接入页已连接系统文件选择器，可将受限、严格解析的标准快照 JSON
+V1 原子激活并刷新工作台；该入口仍不是正式加密安全包。外勤入口使用独立
+Drift/SQLite 工作区，业务动作在同一事务内写入草稿、追加事件和 outbox；Android
+runner、扫码、前台定位、应用内相机与安全存储适配器已纳入源码。
 
 `locator_taskpack` 已提供安全导入编排骨架：有界 envelope/manifest、密文与资源
 摘要、路径/MIME/数量/大小/压缩比校验、隔离 staging、失败回滚、原子激活以及

@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:locator_contracts/locator_contracts.dart';
 import 'package:locator_crypto/locator_crypto.dart';
 
+import 'strict_json.dart';
+
 enum SecurePackageType {
   task('TASK'),
   returnPackage('RETURN'),
@@ -124,8 +126,7 @@ final class JsonSecureEnvelopeParser implements SecureEnvelopeParser {
   @override
   SecureContainerEnvelope parse(List<int> utf8Bytes) {
     final String source = utf8.decode(utf8Bytes);
-    _rejectDuplicateObjectKeys(source);
-    final Object? decoded = jsonDecode(source);
+    final Object? decoded = StrictJsonDecoder.decode(source);
     if (decoded is! Map<Object?, Object?>) {
       throw const FormatException('Envelope must be a JSON object.');
     }
@@ -243,111 +244,3 @@ const Set<String> _v1EnvelopeKeys = <String>{
   'ciphertext_digest',
   'signature_key_id',
 };
-
-/// Rejects duplicate object keys before `jsonDecode` can overwrite them.
-///
-/// The scanner is deliberately independent of the envelope schema and checks
-/// every JSON object, including the nested `ciphertext_digest` object. JSON
-/// syntax and escape validity remain the responsibility of `jsonDecode`.
-void _rejectDuplicateObjectKeys(String source) {
-  final List<_JsonContainerScanFrame> stack = <_JsonContainerScanFrame>[];
-  var index = 0;
-  while (index < source.length) {
-    final int codeUnit = source.codeUnitAt(index);
-    if (_isJsonWhitespace(codeUnit)) {
-      index += 1;
-      continue;
-    }
-    if (codeUnit == 0x22) {
-      final int end = _jsonStringEnd(source, index);
-      final _JsonContainerScanFrame? current = stack.isEmpty
-          ? null
-          : stack.last;
-      if (current is _JsonObjectScanFrame && current.expectingKey) {
-        var next = end;
-        while (next < source.length &&
-            _isJsonWhitespace(source.codeUnitAt(next))) {
-          next += 1;
-        }
-        if (next < source.length && source.codeUnitAt(next) == 0x3a) {
-          final Object? decodedKey = jsonDecode(source.substring(index, end));
-          if (decodedKey is! String) {
-            throw const FormatException('JSON object key must be a string.');
-          }
-          if (!current.keys.add(decodedKey)) {
-            throw FormatException('Duplicate JSON object key: $decodedKey.');
-          }
-          current.expectingKey = false;
-        }
-      }
-      index = end;
-      continue;
-    }
-    if (codeUnit == 0x7b) {
-      stack.add(_JsonObjectScanFrame());
-    } else if (codeUnit == 0x5b) {
-      stack.add(const _JsonArrayScanFrame());
-    } else if (codeUnit == 0x7d) {
-      if (stack.isEmpty || stack.last is! _JsonObjectScanFrame) {
-        throw const FormatException('Mismatched JSON object delimiter.');
-      }
-      stack.removeLast();
-    } else if (codeUnit == 0x5d) {
-      if (stack.isEmpty || stack.last is! _JsonArrayScanFrame) {
-        throw const FormatException('Mismatched JSON array delimiter.');
-      }
-      stack.removeLast();
-    } else if (codeUnit == 0x2c &&
-        stack.isNotEmpty &&
-        stack.last is _JsonObjectScanFrame) {
-      (stack.last as _JsonObjectScanFrame).expectingKey = true;
-    }
-    index += 1;
-  }
-}
-
-int _jsonStringEnd(String source, int start) {
-  var index = start + 1;
-  while (index < source.length) {
-    final int codeUnit = source.codeUnitAt(index);
-    if (codeUnit == 0x22) {
-      return index + 1;
-    }
-    if (codeUnit == 0x5c) {
-      index += 1;
-      if (index >= source.length) {
-        break;
-      }
-      if (source.codeUnitAt(index) == 0x75) {
-        if (index + 4 >= source.length) {
-          break;
-        }
-        index += 5;
-        continue;
-      }
-    }
-    index += 1;
-  }
-  throw const FormatException('Unterminated JSON string.');
-}
-
-bool _isJsonWhitespace(int codeUnit) =>
-    codeUnit == 0x20 ||
-    codeUnit == 0x09 ||
-    codeUnit == 0x0a ||
-    codeUnit == 0x0d;
-
-sealed class _JsonContainerScanFrame {
-  const _JsonContainerScanFrame();
-}
-
-final class _JsonObjectScanFrame extends _JsonContainerScanFrame {
-  _JsonObjectScanFrame();
-
-  final Set<String> keys = <String>{};
-  bool expectingKey = true;
-}
-
-final class _JsonArrayScanFrame extends _JsonContainerScanFrame {
-  const _JsonArrayScanFrame();
-}

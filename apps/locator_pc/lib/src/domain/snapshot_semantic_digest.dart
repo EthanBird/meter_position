@@ -19,6 +19,7 @@ final class SnapshotSemanticDigest {
     SnapshotImportLimits limits = SnapshotImportLimits.secureDefaults,
   }) {
     if (limits.maxRecords <= 0 ||
+        limits.maxSourceBytes <= 0 ||
         limits.maxCanonicalJsonBytes <= 0 ||
         limits.maxJsonDepth <= 0 ||
         limits.maxStringLength <= 0) {
