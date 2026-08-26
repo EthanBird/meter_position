@@ -62,7 +62,7 @@ final class UnprovisionedProductionTaskPackageImporter
   String get availabilityMessage => reason;
 
   @override
-  Future<PackageImportResult?> pickAndImport() {
+  Future<PackageImportResult?> pickAndImport() async {
     throw ProductionTaskPackageUnavailable(reason);
   }
 }
