@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meter-position.local/schemas/v1/secure-container.schema.json",
+  "title": "Secure container envelope V1",
+  "type": "object",
+  "required": [
+    "container_version",
+    "package_id",
+    "package_type",
+    "package_revision",
+    "sender_id",
+    "recipient_type",
+    "recipient_id",
+    "created_at",
+    "key_id",
+    "crypto_suite",
+    "nonce",
+    "ciphertext_digest",
+    "signature_key_id"
+  ],
+  "properties": {
+    "container_version": {
+      "$ref": "common.schema.json#/$defs/version"
+    },
+    "package_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "package_type": {
+      "type": "string",
+      "enum": ["TASK", "RETURN", "ACK", "SNAPSHOT"]
+    },
+    "package_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sender_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "recipient_type": {
+      "type": "string",
+      "enum": ["DEVICE", "USER", "OFFICE", "SERVICE"]
+    },
+    "recipient_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    },
+    "key_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "crypto_suite": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "nonce": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 256
+    },
+    "ciphertext_digest": {
+      "$ref": "common.schema.json#/$defs/digest"
+    },
+    "signature_key_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    }
+  },
+  "additionalProperties": false
+}

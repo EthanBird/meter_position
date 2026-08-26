@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meter-position.local/schemas/v1/pc-snapshot-import.schema.json",
+  "title": "PC snapshot import document V1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "created_at_utc",
+    "source_records",
+    "position_profiles",
+    "issues"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "snapshot_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "created_at_utc": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    },
+    "source_records": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": {
+        "type": "object",
+        "required": ["record_type", "record_key", "payload"],
+        "properties": {
+          "record_type": {
+            "$ref": "common.schema.json#/$defs/identifier"
+          },
+          "record_key": {
+            "$ref": "common.schema.json#/$defs/identifier"
+          },
+          "payload": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "position_profiles": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": {
+        "type": "object",
+        "required": [
+          "service_site_code",
+          "customer_name_masked",
+          "address",
+          "box_code",
+          "slot_label",
+          "meter_asset_code",
+          "findability_score",
+          "revision"
+        ],
+        "properties": {
+          "service_site_code": {
+            "$ref": "common.schema.json#/$defs/identifier"
+          },
+          "customer_name_masked": {
+            "$ref": "#/$defs/bounded_non_blank_string"
+          },
+          "address": {
+            "$ref": "#/$defs/bounded_non_blank_string"
+          },
+          "box_code": {
+            "$ref": "common.schema.json#/$defs/identifier"
+          },
+          "slot_label": {
+            "$ref": "#/$defs/bounded_non_blank_string"
+          },
+          "meter_asset_code": {
+            "$ref": "common.schema.json#/$defs/identifier"
+          },
+          "findability_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "site_code",
+          "kind",
+          "severity",
+          "summary",
+          "detected_at_utc"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/identifier"
+          },
+          "site_code": {
+            "$ref": "common.schema.json#/$defs/identifier"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "identityConflict",
+              "installationExpired",
+              "missingEntrance",
+              "missingBoxPosition",
+              "lowFindability",
+              "evidenceInsufficient"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["critical", "high", "medium", "low"]
+          },
+          "summary": {
+            "$ref": "#/$defs/bounded_non_blank_string"
+          },
+          "detected_at_utc": {
+            "$ref": "common.schema.json#/$defs/utc_time"
+          },
+          "assignee": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/bounded_non_blank_string"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "bounded_non_blank_string": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 262144
+    }
+  },
+  "additionalProperties": false
+}

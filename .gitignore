@@ -1,0 +1,40 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+coverage/
+.gradle/
+.cxx/
+local.properties
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Platform outputs and secrets
+*.jks
+*.keystore
+key.properties
+*.p12
+*.pfx
+*.pem
+*.key
+*.mltp
+*.mlrp
+*.mlack
+
+# Local databases and evidence
+*.db
+*.db-shm
+*.db-wal
+local_data/
+attachments/
+diagnostics/
+
+# OS
+.DS_Store
+Thumbs.db

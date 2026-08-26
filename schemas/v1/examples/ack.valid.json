@@ -1,0 +1,21 @@
+{
+  "protocol_version": "1.0",
+  "schema_version": "1.0",
+  "package_id": "ACK-20260819-001",
+  "package_revision": 1,
+  "return_package_id": "RETURN-20260819-001",
+  "authority_id": "OFFICE-001",
+  "created_at": "2026-08-19T03:00:00Z",
+  "items": [
+    {
+      "event_id": "EVT-20260819-001",
+      "task_id": "TASK-001",
+      "task_revision": 1,
+      "assignment_epoch": 1,
+      "disposition": "ACCEPTED",
+      "server_received_at": "2026-08-19T03:00:00Z",
+      "safe_to_clean_after": "2026-08-26T03:00:00Z"
+    }
+  ],
+  "attachments": []
+}

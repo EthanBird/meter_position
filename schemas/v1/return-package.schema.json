@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meter-position.local/schemas/v1/return-package.schema.json",
+  "title": "Field return package manifest V1",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "schema_version",
+    "package_id",
+    "package_revision",
+    "source_task_package_id",
+    "task_id",
+    "task_revision",
+    "assignment_epoch",
+    "device_id",
+    "actor_id",
+    "created_at",
+    "event_count",
+    "files"
+  ],
+  "properties": {
+    "protocol_version": {
+      "$ref": "common.schema.json#/$defs/version"
+    },
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/version"
+    },
+    "package_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "package_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source_task_package_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "task_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "task_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "assignment_epoch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "device_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "actor_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    },
+    "event_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "$ref": "common.schema.json#/$defs/file_entry"
+      }
+    }
+  },
+  "additionalProperties": true
+}

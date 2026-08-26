@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meter-position.local/schemas/v1/ack.schema.json",
+  "title": "Return acknowledgement manifest V1",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "schema_version",
+    "package_id",
+    "package_revision",
+    "return_package_id",
+    "authority_id",
+    "created_at",
+    "items",
+    "attachments"
+  ],
+  "properties": {
+    "protocol_version": {
+      "$ref": "common.schema.json#/$defs/version"
+    },
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/version"
+    },
+    "package_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "package_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "return_package_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "authority_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event_disposition"
+      }
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/attachment_disposition"
+      }
+    }
+  },
+  "$defs": {
+    "event_disposition": {
+      "type": "object",
+      "required": [
+        "event_id",
+        "task_id",
+        "task_revision",
+        "assignment_epoch",
+        "disposition",
+        "server_received_at"
+      ],
+      "properties": {
+        "event_id": {
+          "$ref": "common.schema.json#/$defs/identifier"
+        },
+        "task_id": {
+          "$ref": "common.schema.json#/$defs/identifier"
+        },
+        "task_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "assignment_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "disposition": {
+          "$ref": "#/$defs/disposition"
+        },
+        "reason_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "server_received_at": {
+          "$ref": "common.schema.json#/$defs/utc_time"
+        },
+        "safe_to_clean_after": {
+          "$ref": "common.schema.json#/$defs/utc_time"
+        }
+      },
+      "additionalProperties": true
+    },
+    "attachment_disposition": {
+      "type": "object",
+      "required": [
+        "digest",
+        "disposition",
+        "server_received_at"
+      ],
+      "properties": {
+        "digest": {
+          "$ref": "common.schema.json#/$defs/digest"
+        },
+        "disposition": {
+          "type": "string",
+          "enum": [
+            "ACCEPTED",
+            "DUPLICATE",
+            "QUARANTINED",
+            "REJECTED"
+          ]
+        },
+        "reason_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "server_received_at": {
+          "$ref": "common.schema.json#/$defs/utc_time"
+        },
+        "safe_to_clean_after": {
+          "$ref": "common.schema.json#/$defs/utc_time"
+        }
+      },
+      "additionalProperties": true
+    },
+    "disposition": {
+      "type": "string",
+      "enum": [
+        "ACCEPTED",
+        "DUPLICATE",
+        "STALE",
+        "CONFLICTED",
+        "QUARANTINED",
+        "REJECTED"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

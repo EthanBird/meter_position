@@ -1,0 +1,18 @@
+name: meter_position_workspace
+description: Workspace root for Meter Position Flutter clients and pure Dart contracts.
+publish_to: none
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+
+workspace:
+  - apps/locator_pc
+  - apps/locator_field
+  - packages/locator_ids
+  - packages/locator_domain
+  - packages/locator_contracts
+  - packages/locator_validation
+  - packages/locator_crypto
+  - packages/locator_taskpack
+  - packages/locator_platform_interfaces
+  - packages/locator_sync

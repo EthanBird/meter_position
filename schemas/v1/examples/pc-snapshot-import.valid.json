@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "snapshot_id": "SNAPSHOT-DEMO-20260824-001",
+  "created_at_utc": "2026-08-24T02:00:00Z",
+  "source_records": [
+    {
+      "record_type": "service_site",
+      "record_key": "SS-440106-000138",
+      "payload": {
+        "source_system": "DEMO",
+        "address": "石牌村东街 18 号"
+      }
+    }
+  ],
+  "position_profiles": [
+    {
+      "service_site_code": "SS-440106-000138",
+      "customer_name_masked": "陈**",
+      "address": "石牌村东街 18 号",
+      "box_code": "BX-SP-021",
+      "slot_label": "第 2 排 / 06",
+      "meter_asset_code": "MTR-03801927",
+      "findability_score": 0.92,
+      "revision": 1
+    }
+  ],
+  "issues": [
+    {
+      "id": "ISS-DEMO-20260824-001",
+      "site_code": "SS-440106-000138",
+      "kind": "missingEntrance",
+      "severity": "medium",
+      "summary": "缺少从巷口到楼栋入口的微路径",
+      "detected_at_utc": "2026-08-24T02:05:00Z",
+      "assignee": null
+    }
+  ]
+}

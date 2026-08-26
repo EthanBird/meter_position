@@ -1,0 +1,38 @@
+{
+  "protocol_version": "1.0",
+  "schema_version": "1.0",
+  "package_id": "PKG-20260819-001",
+  "package_revision": 1,
+  "assignment_epoch": 1,
+  "task_revision": 1,
+  "base_snapshot_id": "SNAP-20260819-001",
+  "data_watermark": "2026-08-19T00:00:00Z",
+  "rule_set_version": "risk-1.0.0",
+  "evidence_policy_version": "evidence-1.0.0",
+  "min_app_version": "0.1.0",
+  "not_before": "2026-08-19T00:00:00Z",
+  "expires_at": "2026-08-22T00:00:00Z",
+  "capabilities_required": [
+    "BARCODE",
+    "CAMERA",
+    "FOREGROUND_LOCATION"
+  ],
+  "files": [
+    {
+      "path": "records/tasks.jsonl",
+      "media_type": "application/x-ndjson",
+      "size": 128,
+      "digest": {
+        "algorithm": "SHA-256",
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "record_count": 1
+    }
+  ],
+  "limits": {
+    "max_photo_count_per_task": 12,
+    "max_attachment_bytes_per_task": 52428800,
+    "max_plaintext_bytes": 268435456,
+    "max_file_count": 1000
+  }
+}

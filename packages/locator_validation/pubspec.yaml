@@ -1,0 +1,17 @@
+name: locator_validation
+description: Stable-code semantic and resource validation for locator domain/contracts.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+
+dependencies:
+  locator_contracts: ^0.1.0
+  locator_domain: ^0.1.0
+  locator_ids: ^0.1.0
+
+dev_dependencies:
+  test: ^1.25.0
+
