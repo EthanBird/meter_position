@@ -64,9 +64,8 @@ class DataImportPage extends StatelessWidget {
                       key: const Key('import-production-task-package'),
                       onPressed: wizard.isBusy
                           ? null
-                          : () => unawaited(
-                              wizard.importProductionTaskPackage(),
-                            ),
+                          : () =>
+                                unawaited(wizard.importProductionTaskPackage()),
                       icon: const Icon(Icons.verified_user_outlined),
                       label: const Text('导入正式安全任务包'),
                     ),
