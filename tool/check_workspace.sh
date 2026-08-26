@@ -4,7 +4,8 @@ set -euo pipefail
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$project_root"
 
-dart format --output=none --set-exit-if-changed .
+dart format .
+git diff --exit-code -- '*.dart'
 
 for package_dir in \
   packages/locator_ids \
