@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locator_pc/src/application/import_wizard_controller.dart';
 import 'package:locator_pc/src/application/production_task_package_importer.dart';
 import 'package:locator_taskpack/locator_taskpack.dart';
 
 void main() {
-  test('production default is fail-closed and never asks for a source', () async {
+  test('production default is fail-closed', () async {
     const ProductionTaskPackageImporter importer =
         UnprovisionedProductionTaskPackageImporter();
     expect(importer.isProvisioned, isFalse);
@@ -13,34 +14,58 @@ void main() {
     );
   });
 
-  test('secure production importer delegates only formal container sources', () async {
-    final _RecordingPipeline pipeline = _RecordingPipeline();
-    final _Source source = _Source();
-    final ProductionTaskPackageImporter importer =
-        _TestSecureImporter(source: source, pipeline: pipeline);
+  test('controller exposes successful secure pipeline result', () async {
+    final _FakeProductionImporter importer = _FakeProductionImporter.success();
+    final ImportWizardController controller = ImportWizardController(
+      productionTaskPackageImporter: importer,
+    );
 
-    final PackageImportResult? result = await importer.pickAndImport();
+    final PackageImportResult? result =
+        await controller.importProductionTaskPackage();
 
-    expect(importer.isProvisioned, isTrue);
-    expect(pipeline.seen, same(source));
-    expect(result!.packageId, 'PKG-1');
+    expect(importer.callCount, 1);
+    expect(result?.packageId, 'PKG-SECURE-1');
+    expect(controller.lastProductionPackageResult, same(result));
+    expect(controller.productionPackageError, isNull);
   });
 
-  test('cancelled formal package selection does not invoke pipeline', () async {
-    final _RecordingPipeline pipeline = _RecordingPipeline();
-    final ProductionTaskPackageImporter importer =
-        _TestSecureImporter(source: null, pipeline: pipeline);
+  test('controller keeps authentication failure closed', () async {
+    final _FakeProductionImporter importer = _FakeProductionImporter.failure(
+      const PackageImportException(
+        code: PackageImportErrorCode.signatureInvalid,
+        stage: PackageImportStage.authentication,
+        message: 'Signature verification failed.',
+      ),
+    );
+    final ImportWizardController controller = ImportWizardController(
+      productionTaskPackageImporter: importer,
+    );
 
-    expect(await importer.pickAndImport(), isNull);
-    expect(pipeline.seen, isNull);
+    expect(await controller.importProductionTaskPackage(), isNull);
+    expect(controller.lastProductionPackageResult, isNull);
+    expect(
+      controller.productionPackageError,
+      contains('IMPORT_SIGNATURE_INVALID'),
+    );
   });
 }
 
-final class _TestSecureImporter implements ProductionTaskPackageImporter {
-  _TestSecureImporter({required this.source, required this.pipeline});
+final class _FakeProductionImporter
+    implements ProductionTaskPackageImporter {
+  _FakeProductionImporter.success()
+    : result = PackageImportResult(
+        packageId: 'PKG-SECURE-1',
+        packageRevision: 1,
+        disposition: PackageImportDisposition.activated,
+        stagedEntryCount: 2,
+      ),
+      failure = null;
 
-  final SecureContainerSource? source;
-  final _RecordingPipeline pipeline;
+  _FakeProductionImporter.failure(this.failure) : result = null;
+
+  final PackageImportResult? result;
+  final Object? failure;
+  int callCount = 0;
 
   @override
   bool get isProvisioned => true;
@@ -50,39 +75,10 @@ final class _TestSecureImporter implements ProductionTaskPackageImporter {
 
   @override
   Future<PackageImportResult?> pickAndImport() async {
-    final SecureContainerSource? selected = source;
-    if (selected == null) {
-      return null;
+    callCount += 1;
+    if (failure case final Object error) {
+      throw error;
     }
-    return pipeline.importPackage(selected);
+    return result;
   }
-}
-
-final class _RecordingPipeline {
-  SecureContainerSource? seen;
-
-  Future<PackageImportResult> importPackage(SecureContainerSource source) async {
-    seen = source;
-    return PackageImportResult(
-      packageId: 'PKG-1',
-      packageRevision: 1,
-      disposition: PackageImportDisposition.activated,
-      stagedEntryCount: 1,
-    );
-  }
-}
-
-final class _Source implements SecureContainerSource {
-  @override
-  Future<void> close() async {}
-
-  @override
-  Stream<List<int>> openCiphertextBytes() => const Stream<List<int>>.empty();
-
-  @override
-  Stream<List<int>> openEnvelopeBytes() => const Stream<List<int>>.empty();
-
-  @override
-  Future<dynamic> readSignatureBytes({required int maxBytes}) async =>
-      throw UnimplementedError();
 }
