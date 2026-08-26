@@ -50,8 +50,7 @@ final class SecureProductionTaskPackageImporter
 final class UnprovisionedProductionTaskPackageImporter
     implements ProductionTaskPackageImporter {
   const UnprovisionedProductionTaskPackageImporter({
-    this.reason =
-        '正式安全任务包入口尚未配置单位批准的验签、解密、可信发行方和隔离激活适配器',
+    this.reason = '正式安全任务包入口尚未配置单位批准的验签、解密、可信发行方和隔离激活适配器',
   });
 
   final String reason;
