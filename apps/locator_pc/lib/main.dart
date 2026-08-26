@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'src/app.dart';
 import 'src/application/import_wizard_controller.dart';
 import 'src/application/pc_workbench_controller.dart';
+import 'src/application/production_task_package_importer.dart';
 import 'src/application/snapshot_import_service.dart';
 import 'src/data/import/file_selector_snapshot_source_picker.dart';
 import 'src/data/import/snapshot_json_document_parser.dart';
@@ -19,6 +20,8 @@ Future<void> main() async {
     sourcePicker: const FileSelectorSnapshotSourcePicker(),
     documentParser: const SnapshotJsonDocumentParser(),
     importService: SnapshotImportService(store: repository),
+    productionTaskPackageImporter:
+        const UnprovisionedProductionTaskPackageImporter(),
     onSnapshotActivated: workbench.reloadSnapshot,
   );
   runApp(
