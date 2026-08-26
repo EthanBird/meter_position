@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:locator_taskpack/locator_taskpack.dart';
 
 import '../domain/repositories/snapshot_document_parser.dart';
 import '../domain/repositories/snapshot_source_picker.dart';
 import '../domain/snapshot_import_models.dart';
+import 'production_task_package_importer.dart';
 import 'snapshot_import_service.dart';
 
 enum ImportWizardStep { selectSource, fieldMapping, preflight, ready }
@@ -14,10 +16,12 @@ final class ImportWizardController extends ChangeNotifier {
     SnapshotSourcePicker? sourcePicker,
     SnapshotDocumentParser? documentParser,
     SnapshotImportService? importService,
+    ProductionTaskPackageImporter? productionTaskPackageImporter,
     VoidCallback? onSnapshotActivated,
   }) : _sourcePicker = sourcePicker,
        _documentParser = documentParser,
        _importService = importService,
+       _productionTaskPackageImporter = productionTaskPackageImporter,
        _onSnapshotActivated = onSnapshotActivated {
     final int dependencyCount = <Object?>[
       sourcePicker,
@@ -35,6 +39,7 @@ final class ImportWizardController extends ChangeNotifier {
   final SnapshotSourcePicker? _sourcePicker;
   final SnapshotDocumentParser? _documentParser;
   final SnapshotImportService? _importService;
+  final ProductionTaskPackageImporter? _productionTaskPackageImporter;
   final VoidCallback? _onSnapshotActivated;
 
   ImportWizardStep _step = ImportWizardStep.selectSource;
@@ -43,12 +48,22 @@ final class ImportWizardController extends ChangeNotifier {
   String? _selectedFileName;
   String? _errorMessage;
   SnapshotImportResult? _lastResult;
+  PackageImportResult? _lastProductionPackageResult;
+  String? _productionPackageError;
 
   ImportWizardStep get step => _step;
   ImportWizardActivity get activity => _activity;
   String? get selectedFileName => _selectedFileName;
   String? get errorMessage => _errorMessage;
   SnapshotImportResult? get lastResult => _lastResult;
+  PackageImportResult? get lastProductionPackageResult =>
+      _lastProductionPackageResult;
+  String? get productionPackageError => _productionPackageError;
+  bool get isProductionPackageProvisioned =>
+      _productionTaskPackageImporter?.isProvisioned ?? false;
+  String get productionPackageAvailabilityMessage =>
+      _productionTaskPackageImporter?.availabilityMessage ??
+      '正式安全任务包入口未装配';
   int get sourceRecordCount => _batch?.sourceRecords.length ?? 0;
   int get profileCount => _batch?.profiles.length ?? 0;
   int get issueCount => _batch?.issues.length ?? 0;
@@ -73,6 +88,30 @@ final class ImportWizardController extends ChangeNotifier {
   bool get canImport =>
       !isBusy && _step == ImportWizardStep.ready && _batch != null;
 
+  Future<PackageImportResult?> importProductionTaskPackage() async {
+    final ProductionTaskPackageImporter? importer =
+        _productionTaskPackageImporter;
+    if (importer == null || isBusy) {
+      return null;
+    }
+
+    _activity = ImportWizardActivity.selectingSource;
+    _productionPackageError = null;
+    _lastProductionPackageResult = null;
+    notifyListeners();
+    try {
+      final PackageImportResult? result = await importer.pickAndImport();
+      _lastProductionPackageResult = result;
+      return result;
+    } on Object catch (error) {
+      _productionPackageError = _operatorMessage(error);
+      return null;
+    } finally {
+      _activity = ImportWizardActivity.idle;
+      notifyListeners();
+    }
+  }
+
   Future<void> selectSnapshotSource() async {
     final SnapshotSourcePicker? picker = _sourcePicker;
     final SnapshotDocumentParser? parser = _documentParser;
@@ -83,6 +122,8 @@ final class ImportWizardController extends ChangeNotifier {
     _activity = ImportWizardActivity.selectingSource;
     _errorMessage = null;
     _lastResult = null;
+    _lastProductionPackageResult = null;
+    _productionPackageError = null;
     notifyListeners();
     try {
       final SelectedSnapshotSource? selected = await picker.pickJsonSnapshot();
@@ -177,6 +218,10 @@ final class ImportWizardController extends ChangeNotifier {
   String _operatorMessage(Object error) {
     return switch (error) {
       final InvalidSnapshotImport invalid => invalid.message,
+      final ProductionTaskPackageUnavailable unavailable =>
+        unavailable.message,
+      final PackageImportException packageError =>
+        '安全任务包被拒绝（${packageError.code.wireCode}）：${packageError.message}',
       final SnapshotIdentityConflict conflict =>
         '快照 ${conflict.snapshotId} 已存在，但源文件或语义内容不同',
       _ => '导入失败：$error',
