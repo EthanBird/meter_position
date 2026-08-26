@@ -62,8 +62,7 @@ final class ImportWizardController extends ChangeNotifier {
   bool get isProductionPackageProvisioned =>
       _productionTaskPackageImporter?.isProvisioned ?? false;
   String get productionPackageAvailabilityMessage =>
-      _productionTaskPackageImporter?.availabilityMessage ??
-      '正式安全任务包入口未装配';
+      _productionTaskPackageImporter?.availabilityMessage ?? '正式安全任务包入口未装配';
   int get sourceRecordCount => _batch?.sourceRecords.length ?? 0;
   int get profileCount => _batch?.profiles.length ?? 0;
   int get issueCount => _batch?.issues.length ?? 0;
@@ -218,8 +217,7 @@ final class ImportWizardController extends ChangeNotifier {
   String _operatorMessage(Object error) {
     return switch (error) {
       final InvalidSnapshotImport invalid => invalid.message,
-      final ProductionTaskPackageUnavailable unavailable =>
-        unavailable.message,
+      final ProductionTaskPackageUnavailable unavailable => unavailable.message,
       final PackageImportException packageError =>
         '安全任务包被拒绝（${packageError.code.wireCode}）：${packageError.message}',
       final SnapshotIdentityConflict conflict =>
