@@ -20,8 +20,8 @@ void main() {
       productionTaskPackageImporter: importer,
     );
 
-    final PackageImportResult? result =
-        await controller.importProductionTaskPackage();
+    final PackageImportResult? result = await controller
+        .importProductionTaskPackage();
 
     expect(importer.callCount, 1);
     expect(result?.packageId, 'PKG-SECURE-1');
@@ -50,8 +50,7 @@ void main() {
   });
 }
 
-final class _FakeProductionImporter
-    implements ProductionTaskPackageImporter {
+final class _FakeProductionImporter implements ProductionTaskPackageImporter {
   _FakeProductionImporter.success()
     : result = PackageImportResult(
         packageId: 'PKG-SECURE-1',
