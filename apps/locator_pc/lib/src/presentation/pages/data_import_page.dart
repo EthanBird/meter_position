@@ -23,7 +23,7 @@ class DataImportPage extends StatelessWidget {
           children: <Widget>[
             ModuleHeader(
               title: '数据接入',
-              subtitle: '导入只进入暂存区；完成结构校验、字段映射与质量预检后才能生成新快照。',
+              subtitle: '生产安全包与开发 JSON V1 分离；任何验签或解密条件缺失均失败关闭。',
               actions: <Widget>[
                 OutlinedButton.icon(
                   onPressed: wizard.isBusy ? null : wizard.reset,
@@ -41,6 +41,65 @@ class DataImportPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
+            Card(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '正式安全任务包（生产入口）',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(wizard.productionPackageAvailabilityMessage),
+                    const SizedBox(height: 8),
+                    const Text(
+                      '仅接受正式安全容器；必须依次通过可信发行方授权、签名验证、'
+                      'AEAD 解密、manifest 与路径/资源限制、隔离暂存和原子激活。',
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      key: const Key('import-production-task-package'),
+                      onPressed: wizard.isBusy
+                          ? null
+                          : () => unawaited(
+                              wizard.importProductionTaskPackage(),
+                            ),
+                      icon: const Icon(Icons.verified_user_outlined),
+                      label: const Text('导入正式安全任务包'),
+                    ),
+                    if (wizard.productionPackageError case final String error)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: _ImportMessage(
+                          message: error,
+                          color: Theme.of(context).colorScheme.error,
+                          icon: Icons.lock_outline,
+                        ),
+                      ),
+                    if (wizard.lastProductionPackageResult != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: _ImportMessage(
+                          message:
+                              '安全任务包已通过完整验证并原子激活：'
+                              '${wizard.lastProductionPackageResult!.packageId}',
+                          color: Colors.green,
+                          icon: Icons.verified_outlined,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '开发/受控联调：标准 JSON V1 快照',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
             Card(
               child: Stepper(
                 currentStep: wizard.step.index,
@@ -75,7 +134,7 @@ class DataImportPage extends StatelessWidget {
                 steps: <Step>[
                   Step(
                     title: const Text('选择数据源'),
-                    subtitle: const Text('选择受限 UTF-8 JSON，并在入库前完成严格解析'),
+                    subtitle: const Text('开发/受控联调入口，不等同于正式安全任务包'),
                     isActive: wizard.step.index >= 0,
                     state: _stepState(wizard.step, 0),
                     content: _SourceStep(wizard: wizard),
@@ -163,7 +222,7 @@ class _SourceStep extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.folder_open),
-                  label: const Text('选择 JSON 快照'),
+                  label: const Text('选择开发 JSON 快照'),
                 ),
               ],
             ),
